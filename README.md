@@ -1,94 +1,91 @@
-# HARVESTIQ
-CONSOLIDATED CLIENT QUESTIONS
-HarvestIQ Project
-Consolidated Client Questions
-Client: Bhavani Turmeric Traders
-Project: Turmeric Trading Analytics -- Release 1.0
-Document purpose: Requirements clarification before implementation
+# HarvestIQ – Week 2: Load and Validate Files
 
+## Task objective
 
-1. BRD -- Business Requirements Document
-1. Does Agmarknet provide separate daily modal prices for finger and
-   bulb turmeric? If not, should we continue using 88% of the finger
-   price as the bulb benchmark?
-2. How should transactions containing mixed finger and bulb turmeric be
-   classified?
-3. Can records labelled New and Old be mapped to specific crop
-   years? If yes, what years should be assigned?
-4. When curcumin values appear in both the CURCUMIN column and the
-   REMARKS column, which value should take precedence?
-5. Should average purchase and sale prices be calculated using
-   quantity-weighted averages or simple arithmetic averages?
-6. How should transactions be handled when the corresponding daily
-   Erode market price is unavailable?
-7. Is there any opening stock carried over from purchases made before
-   December 2025 that should be included in the stock calculations?
-8. How should partially paid transactions and outstanding payments be
-   treated when calculating buyer payment delays?
-9. Since polishing costs are not recorded by individual lot, how should
-   the one-time polishing cost of ₹150 per quintal be allocated
-   when calculating holding gains?
-10. How should transactions be treated when the calculated holding
-    period is zero because the purchase and sale occur within the same
-    month?
-11. How should stock shortages or sales exceeding available inventory be
-    handled during FIFO allocation?
+Create a repeatable validation process for the 12 monthly transaction files. The process:
+- Defines at least one written validation check for every column.
+- Runs every column check on every monthly file.
+- Prints a PASS, WARN, or FAIL result for each column on each load.
+- Creates a separate register of duplicate, repeated-ID, and test/dummy rows, with a reason for every listed row.
+- Reads the original data without modifying it.
 
+## Package contents
 
+```text
+HarvestIQ_Week2_Validation/
+├── README.md
+├── requirements.txt
+├── validation_rules.csv
+├── validation_pipeline.py
+├── input_data/
+│   └── BTT_turmeric_book_Dec25_Nov26.zip
+└── outputs/
+    ├── validation_results.csv
+    └── duplicate_and_test_rows.csv
+```
 
-2. MONTHLY FILES -- December 2025 to November 2026
-1. Can the transaction descriptions PUR, Purchase, and Kharid be
-   standardized as Purchase, and Desp, SALE, and Sale as
-   Sale?
-2. Can the variety descriptions Viral, Fngr, and FINGER be
-   standardized as Finger, while Root, Gatta, and Kizhangu
-   are standardized as Bulb?
-3. Can the grade descriptions P and Pol be standardized as
-   Polished, while Raw, UP, and Unpol are standardized as
-   Unpolished?
-4. How should records with missing PARTY_CODE values be identified
-   and linked to the appropriate farmers or buyers?
-5. How should missing MARKET information be handled when identifying
-   the source of purchases?
-6. Do blank PAY_DATE values indicate outstanding payments, or are
-   there other reasons for missing payment dates?
-7. How should missing CROP_YEAR values be classified?
-8. Are blank CURCUMIN values indicative of untested turmeric lots, or
-   do they represent missing test results?
-9. How should non-numeric curcumin descriptions such as "High" be
-   interpreted?
-10. How should repeated transaction numbers containing different
-    transaction details be verified?
-11. How should exact duplicate records and test transactions be
-    distinguished and documented?
-12. What explains discrepancies between recorded AMOUNT values and
-    amounts calculated from standardized quantities and rates?
-13. Are there any additional transaction types, variety descriptions,
-    grade abbreviations, or measurement units that should be recognized?
-14. How should transactions with incomplete or inconsistent information
-    be classified when they cannot be reliably corrected?
+## Run the pipeline
 
+Use Python 3.9 or later.
 
-3. REPORT FORMATS -- Existing Client Reports
-1. Should the existing four turmeric classifications---Finger polished,
-   Finger unpolished, Bulb polished, and Bulb unpolished---remain
-   unchanged in the new reporting system?
-2. Are the Bought and Sold columns intended to show quantities
-   in quintals, transaction values, or both?
-3. Should average buying and selling prices be calculated using
-   quantity-weighted averages or simple averages?
-4. Should Avg buy and Avg sell be expressed in rupees per
-   quintal (₹/quintal)?
-5. Should closing stock equal opening stock plus purchases minus sales,
-   after accounting for any approved stock adjustments?
-6. What should be displayed when there are no purchases or sales for a
-   particular turmeric category during a month?
-7. What information should be entered in the two additional blank rows
-   in the existing report template?
-8. Should the new report retain the Accounts and Partner
-   approval/signature sections?
-9. Should additional information such as old-crop stock, holding gains,
-   storage costs, and outstanding payments be incorporated into the
-   monthly report?
-10. Should the existing report layout be retained, or can it be expanded
-    to accommodate the additional analytical requirements in the BRD?
+1. Install the dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+2. From this folder, run:
+
+```bash
+python validation_pipeline.py --zip input_data/BTT_turmeric_book_Dec25_Nov26.zip
+```
+
+3. The script prints a result for every column in every monthly file and writes two CSV files into `outputs/`.
+
+To choose another output folder:
+
+```bash
+python validation_pipeline.py --zip input_data/BTT_turmeric_book_Dec25_Nov26.zip --output outputs
+```
+
+## Validation status meanings
+
+- **PASS** – the column passed the programmed check.
+- **WARN** – the check found a value or condition that needs review or client clarification. A warning does not automatically mean the row is wrong.
+- **FAIL** – a required field or a controlled/numeric field failed its defined check.
+
+Optional fields are not automatically rejected when blank. Their missing values are reported as warnings because the business meaning must be confirmed. Date values outside the month named in a source filename and payment dates earlier than transaction dates are also warnings, not automatic corrections.
+
+## Initial run results
+
+The supplied archive contains 12 CSV files and 2,476 transaction rows. Each file has the same 18 expected columns.
+
+- **216 column checks** were executed (18 columns × 12 monthly files).
+- **96 PASS** results.
+- **120 WARN** results.
+- **0 FAIL** results under the checks currently defined.
+- **51 excess exact-duplicate rows** were found (101 rows are members of exact-duplicate groups).
+- **71 transaction numbers** occur more than once, affecting 145 rows.
+- **16 rows** contain a test/dummy marker.
+- **172 transaction dates** fall outside the month indicated by their source filename.
+- **167 payment dates** appear earlier than their transaction dates.
+
+Duplicate and test categories overlap. Therefore, the duplicate/test register contains 145 distinct source rows, not the sum of all category counts. Each row includes its source filename, source row number, and reason(s) for review.
+
+## Important handling notes
+
+1. **Do not delete or overwrite raw records.** The pipeline only reads the ZIP and writes separate output files.
+2. **Do not automatically remove duplicate transaction numbers.** A repeated transaction number may be an exact duplicate, a split transaction, or a conflicting record. Confirm the intended treatment with the client.
+3. **Do not automatically exclude test rows from the source data.** They are listed separately with a reason so the team/client can confirm exclusion.
+4. **Do not treat every warning as an error.** Blank mobile numbers, market values, remarks, crop years, and curcumin values may have different business meanings.
+5. **Confirm date allocation.** Some transaction dates do not fall in the month named by their file. The pipeline reports this for review rather than changing the dates or moving records.
+6. **Confirm date/payment logic.** Payment dates earlier than transaction dates are flagged for review; the script does not change them.
+7. The allowed raw category values in `validation_pipeline.py` and the written checks in `validation_rules.csv` are based on the supplied files and project brief. Any newly encountered category should be reviewed and the rule updated with approval.
+
+## Files to inspect
+
+- `validation_rules.csv` – one written validation rule for each of the 18 columns.
+- `outputs/validation_results.csv` – one result per column per monthly load.
+- `outputs/duplicate_and_test_rows.csv` – row-level review register with source location and reason.
+- `validation_pipeline.py` – repeatable validation script.
+

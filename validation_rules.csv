@@ -1,0 +1,19 @@
+column,validation_check
+TXN_NO,Required identifier; must not be blank. Repeated IDs are flagged separately for review.
+TXN_DATE,Required date; must be parseable and should fall within the month represented by the source file (out-of-month dates are warnings pending confirmation).
+TYPE,"Required; allowed raw values: PUR, Purchase, Kharid, Desp, SALE, Sale."
+PARTY_CODE,"Optional in source; if present, must not be blank after trimming. Missing values are warnings for client review."
+PARTY_NAME,Required; must not be blank. Values containing TEST or test entry are classified as test rows.
+MOBILE,"Optional; if present, should contain 10 digits after removing spaces and punctuation. Missing/invalid values are warnings."
+VILLAGE,Optional; missing values are warnings.
+VARIETY,"Required; allowed raw values: Viral, Fngr, FINGER, Finger, Root, Bulb, BULB, Gatta, Kizhangu."
+GRADE,"Required; allowed raw values: Polished, P, Pol, Raw, UP, Unpol, Unpolished."
+QTY,Required; must be numeric and greater than zero.
+UNIT,"Required; allowed values: Bags, Qtl, Kg."
+RATE,Required; must be numeric and greater than zero.
+AMOUNT,Required; must be numeric and greater than zero.
+MARKET,Optional; missing values are warnings.
+PAY_DATE,"Optional; if present, must be parseable. Dates earlier than TXN_DATE are flagged for review, not auto-corrected."
+REMARKS,Optional free text; missing values are allowed.
+CROP_YEAR,"Optional; known raw values: New, Old, 2026, 25-26, 2025-26. Missing/other values are warnings pending clarification."
+CURCUMIN,Optional; numeric values/percentages and descriptive values such as 'high' are retained; blank values are warnings.
